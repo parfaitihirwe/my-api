@@ -11,8 +11,13 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production'
+    ? process.env.FRONTEND_URL
+    : ['http://localhost:5173', 'http://localhost:3000'],
+  credentials: true,
+}));
+app.use(express.json({ limit: '10kb' }));
 app.use(morgan('dev'));
 
 app.use('/api/auth',     authRoutes);
@@ -20,10 +25,12 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/blogs',    blogRoutes);
 app.use('/api/contact',  contactRoutes);
 
+app.get('/', (req, res) => {
+  res.json({ message: 'API is alive' });
+});
+
 app.use(errorHandler);
 
 connectDB().then(() => {
-  app.listen(process.env.PORT || 3000, () => {
-    console.log(`Server running on http://localhost:${process.env.PORT || 3000}`);
-  });
+  app.listen(process.env.PORT || 3000);
 });
